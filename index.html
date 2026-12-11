@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fa8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ห้องเย็น">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>อุณหภูมิห้องเย็น</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical cold-chain log, calm, exact
+   IDEA: the readout panel of a cold-room controller
+   PICTURE: two long temperature strips with the 2–8 °C safe lane and defrost bands
+   COLOUR and TYPE: steel panel, ink, white, alarm red; Inter Tight + Noto Sans Thai
+   LAYOUT: finding + figures on top, strips full width, tables, notes */
+:root{color-scheme:light;--bg:light-dark(#eef1f3,#16191c);--panel:light-dark(#d5dbe0,#23282d);--card:light-dark(#fff,#1d2125);--ink:light-dark(#10151a,#eef1f3);--mut:light-dark(#4b5560,#9aa5ae);--line:light-dark(#c3cad0,#343b41);--red:#e8251a;--s1:light-dark(#1f5fa8,#6aa8ff);--s2:light-dark(#7a3fb0,#c48cff);--def:#f0a020;--safe:light-dark(#dbeee2,#1f3328)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai","Inter",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight","Noto Sans Thai",system-ui,sans-serif;font-weight:600;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mut{color:var(--mut);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mut);font-weight:600}
+.bad{color:var(--red);font-weight:600}.warn{color:#b86e00;font-weight:600}
+.btn{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.btn:focus-visible,select:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.btn:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--panel);padding-top:max(clamp(20px,3.5vw,48px),calc(env(safe-area-inset-top) + 12px))}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.top h1{font-size:clamp(28px,4vw,44px);line-height:1.08}
+.finding{font-size:clamp(17px,1.6vw,20px);margin:14px 0 0;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px}
+.fg{background:var(--card);border-radius:10px;padding:14px 16px}
+.fg b{display:block;font-family:"Inter Tight",sans-serif;font-size:clamp(26px,3vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
+.fg span{font-size:14px;color:var(--mut)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;margin-top:12px}
+.rc{background:var(--card);border-radius:12px;padding:14px 16px}
+.rc h3{font-size:18px;margin:0 0 10px}
+.rg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.rg div b{display:block;font-family:"Inter Tight",sans-serif;font-size:clamp(22px,2.4vw,30px);line-height:1.15;font-variant-numeric:tabular-nums}
+.rg div span{font-size:13px;color:var(--mut)}
+.rg .sec{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--mut);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+@media(max-width:420px){.rg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<style>
+.top .meta{margin:0 0 4px}
+.finding{font-size:clamp(16px,1.5vw,18px);margin:10px 0 0;max-width:70ch}
+.vr{margin:18px 0 0;font-size:13px;color:var(--mut)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-top:8px}
+.rc{background:var(--card);border-radius:14px;padding:16px 18px}
+.rc .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rc h3{font-size:19px;margin:0}
+.rc .dev{font-size:13px;color:var(--mut);margin:2px 0 12px}
+.badge{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.b-ok{background:#e3f4e9;color:#146c3a}.b-bad{background:#fde5e3;color:#b3160c}.b-warn{background:#fff1d6;color:#8a5300}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.big b{display:block;font-family:"Inter Tight",sans-serif;font-size:clamp(26px,3vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{font-size:13px;color:var(--mut)}
+.dl{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.7}
+.dl b{font-variant-numeric:tabular-nums}
+.wn{margin:6px 0 0;font-size:13px}
+details.more{margin-top:12px}
+details.more>summary{cursor:pointer;font-size:14px;color:var(--mut);list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+details.more>summary::before{content:"▸";transition:transform .15s}
+details.more[open]>summary::before{transform:rotate(90deg)}
+details.more>summary::-webkit-details-marker{display:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 0}
+select{font:inherit;font-size:16px;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:14px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}
+.card h3{font-size:17px;margin-bottom:6px}
+.fig{position:relative;height:400px;touch-action:pan-y}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.15);border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap;z-index:3}
+.gapi{background:repeating-linear-gradient(135deg,var(--mut) 0 2px,transparent 2px 5px);opacity:.5}
+.sp{flex:1}
+@media(max-width:600px){.ctl .btn{padding:6px 10px}}
+</style>
+<header class="band top"><div class="wrap">
+  <p class="mut meta">CAREL boss micro · อัปเดตล่าสุด <span id="upd">—</span> · ข้อมูล <span id="range">กำลังโหลด…</span> · <button class="btn" id="reload" style="min-height:28px;padding:2px 10px;font-size:13px">↻ โหลดใหม่</button> <span id="net" class="warn" hidden></span></p>
+  <h1>อุณหภูมิห้องเย็น</h1>
+  <p class="finding" id="finding">กำลังโหลดข้อมูล…</p>
+  <details class="more" id="fdetw" open hidden><summary>ดูรายละเอียด</summary><ul id="fdet" style="margin:6px 0 0;padding-left:1.2em;font-size:14px"></ul></details>
+  <p class="vr">สรุปช่วง <b id="vr">—</b> · เปลี่ยนตามช่วงที่เลือกในกราฟ</p>
+  <div class="rooms" id="rs"></div>
+</div></header>
+
+<section class="band" id="charts"><div class="wrap">
+  <h2 style="font-size:clamp(22px,2.4vw,28px)">กราฟอุณหภูมิ</h2>
+  <div class="ctl">
+    <select id="span" aria-label="ช่วงข้อมูล"><option value="3">3 วัน</option><option value="7" selected>7 วัน</option><option value="14">14 วัน</option><option value="30">30 วัน</option><option value="60">60 วัน</option><option value="90">90 วัน</option></select>
+    <select id="day" aria-label="เลือกวัน"><option value="">ทั้งช่วง</option></select>
+    <button class="btn" id="prev">‹ วันก่อนหน้า</button><button class="btn" id="next">วันถัดไป ›</button>
+    <span class="sp"></span>
+    <button class="btn" id="shot" style="border-color:var(--s1);font-weight:600">⤓ บันทึกรูป</button>
+  </div>
+  <details class="more" open><summary>ตัวเลือกกราฟและวิธีใช้</summary>
+    <div class="ctl" style="margin-top:6px">
+      <select id="yax" aria-label="แกนตั้ง"><option value="fine">แกนตั้ง: ละเอียด 0.5 °C</option><option value="auto">แกนตั้ง: เต็มสเกล (เห็นค่าพุ่งทั้งหมด)</option></select>
+      <button class="btn" id="zin">＋ ซูมเข้า</button><button class="btn" id="zout">− ซูมออก</button><button class="btn" id="zre">รีเซ็ต</button>
+    </div>
+    <p class="mut" style="margin:8px 0 0">ลากซ้าย–ขวาเพื่อเลื่อน · สองนิ้วถ่างหรือ Ctrl + ลูกกลิ้งเพื่อซูม · แตะหรือชี้ที่กราฟเพื่อดูค่า</p>
+  </details>
+  <div class="legend">
+    <span><i style="background:var(--s1)"></i>เครื่อง x.1</span>
+    <span><i style="background:var(--s2)"></i>เครื่อง x.2</span>
+    <span><i style="background:var(--safe)"></i>2–8 °C</span>
+    <span><i style="background:var(--def);opacity:.45"></i>ละลายน้ำแข็ง</span>
+    <span><i class="gapi"></i>ไม่มีข้อมูล</span>
+    <span><i style="background:var(--red);border-radius:50%;width:9px"></i>เกิน 8 °C</span>
+  </div>
+  <div class="card"><h3>ห้อง 1 <span class="mut" style="font-weight:400">· เครื่อง 2.1 + 2.2</span></h3><div class="fig" id="c1" data-room="0"></div></div>
+  <div class="card"><h3>ห้อง 2 <span class="mut" style="font-weight:400">· เครื่อง 1.1 + 1.2</span></h3><div class="fig" id="c2" data-room="1"></div></div>
+
+  <details class="more" style="margin-top:20px" open><summary>ตารางข้อมูลละเอียด</summary>
+    <div class="card"><h3>รายห้อง (ช่วงที่เลือก)</h3>
+      <div class="scroll"><table><thead><tr><th>ห้อง</th><th>เฉลี่ย °C</th><th>ต่ำสุด °C</th><th>สูงสุด °C</th><th>เกิน 8 °C (ครั้ง)</th><th>ละลายน้ำแข็งสูงสุด °C</th><th>ละลาย (ครั้ง/วัน)</th><th>นาทีที่เกิน 8 °C ต่อรอบ</th><th>ไม่มีข้อมูล (ชม.)</th></tr></thead><tbody id="tp"></tbody></table></div>
+    </div>
+    <div class="card"><h3>รายเครื่อง</h3>
+      <div class="scroll"><table><thead><tr><th>เครื่อง</th><th>ต่ำสุด °C</th><th>สูงสุด °C</th><th>เกิน 8 °C นอกช่วงละลาย</th><th>จำนวนค่า</th><th>ละลายน้ำแข็ง (ครั้ง)</th><th>ค่าล่าสุด</th></tr></thead><tbody id="tr"></tbody></table></div>
+    </div>
+    <div class="card"><h3>ช่วงที่ไม่มีข้อมูลเกิน 1 ชั่วโมง (ล่าสุด 10 ช่วง)</h3>
+      <div class="scroll"><table><thead><tr><th>ห้อง</th><th>ตั้งแต่</th><th>ถึง</th><th>นาน (ชม.)</th></tr></thead><tbody id="tg"></tbody></table></div>
+    </div>
+  </details>
+  <details class="more" open><summary>วิธีอ่านค่า</summary>
+    <ul style="padding-left:1.2em;margin:8px 0 0;font-size:14px;max-width:75ch;line-height:1.7">
+      <li>ห้อง 1 = เครื่อง 2.1 + 2.2 · ห้อง 2 = เครื่อง 1.1 + 1.2 · สองเครื่องในห้องผลัดกันทำงานคนละ 12 ชั่วโมง</li>
+      <li>เครื่องละลายน้ำแข็งตอนเริ่มกะ 1 ครั้ง และหลังทำงาน 8 ชั่วโมงอีก 1 ครั้ง (ห้องละ 4 ครั้ง/วัน) ครั้งละราว 20 นาที ระหว่างนั้นค่าพุ่งสูงชั่วคราว</li>
+      <li>เฉลี่ย ต่ำสุด สูงสุด และค่าเกิน 8 °C นับเฉพาะนอกช่วงละลายน้ำแข็ง กราฟแสดงค่าจริงทุกค่า</li>
+      <li>ถ้าสัญญาณละลายน้ำแข็งไม่ถูกบันทึก ค่าที่พุ่งรอบนั้นจะนับเป็นเกิน 8 °C ให้ดูเวลาประกอบ</li>
+      <li>ลายเฉียง = ห้องไม่มีข้อมูลจากเครื่องไหนเลยเกิน 1 ชั่วโมง · ข้อมูลดึงจาก boss ทุกชั่วโมง ถ้า "อัปเดตล่าสุด" เก่ากว่า 2 ชั่วโมง ให้ดูแท็บ log ใน Google Sheet</li>
+    </ul>
+  </details>
+</div></section>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.ov[hidden]{display:none}
+.ovb{background:var(--card);border-radius:12px;max-width:min(960px,100%);max-height:100%;overflow:auto;padding:14px}
+.ovb img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.ovb .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+</style>
+<div class="ov" id="ov" hidden><div class="ovb">
+  <p class="mut" id="ovmsg" style="margin:0 0 8px">กำลังสร้างรูป…</p>
+  <img id="ovimg" alt="รูปรายงานอุณหภูมิห้องเย็น">
+  <div class="row">
+    <button class="btn" id="ovshare" style="border-color:var(--s1);font-weight:600">แชร์ (LINE)</button>
+    <a class="btn" id="ovdl" download="report.png" href="#" style="text-decoration:none;display:inline-flex;align-items:center">ดาวน์โหลด</a>
+    <button class="btn" id="ovclose">ปิด</button>
+  </div>
+  <p class="mut" style="margin:8px 0 0">ถ้าแชร์หรือดาวน์โหลดไม่ได้ ให้กดค้างที่รูป (มือถือ) หรือคลิกขวา > คัดลอกรูปภาพ (คอม) แล้ววางใน LINE</p>
+</div></div>
+
+<script>
+{
+const STEP = 300000, LO = 2, HI = 8, DEFLEN = 20 * 60000, GAP = 60 * 60000;
+const ROOMS = [{name: 'ห้อง 1', devs: ['Room 2.1', 'Room 2.2']}, {name: 'ห้อง 2', devs: ['Room 1.1', 'Room 1.2']}];
+const DEVS = ROOMS.flatMap((r) => r.devs);
+const lab = (d) => 'เครื่อง ' + d.replace('Room ', '');
+const fT = new Intl.DateTimeFormat('th-TH', {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const fD = new Intl.DateTimeFormat('th-TH', {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short'});
+const fH = new Intl.DateTimeFormat('th-TH', {timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit'});
+const fK = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit'});
+const $ = (id) => document.getElementById(id);
+const parseT = (s) => Date.parse(String(s).replace(' ', 'T') + ':00+07:00');
+const hrs = (ms) => (ms / 3600e3).toFixed(1);
+const cell = (tr, txt, cls) => { const td = tr.insertCell(); td.textContent = txt; if (cls) td.className = cls; };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+function render(res) {
+  const D = {};
+  for (const d of DEVS) D[d] = {pts: [], defs: []};
+  for (const [time, dev, temp, defrost] of res.rows) if (D[dev]) D[dev].pts.push({t: parseT(time), v: +temp, sig: +defrost === 1, dev});
+  for (const d of DEVS) {
+    const P = D[d].pts.sort((a, b) => a.t - b.t); let cur = null;
+    for (const p of P) if (p.sig) {
+      if (cur && p.t - cur.last <= 30 * 60000) cur.last = p.t;
+      else { cur = {t: p.t, last: p.t, dev: d}; D[d].defs.push(cur); }
+    }
+    for (const e of D[d].defs) { e.end = Math.max(e.t + DEFLEN, e.last + STEP); e.peak = Math.max(0, ...P.filter((p) => p.t >= e.t - STEP && p.t <= e.end).map((p) => p.v)); }
+    for (const p of P) p.df = D[d].defs.some((e) => p.t >= e.t - STEP && p.t <= e.end);
+  }
+  const has = DEVS.filter((d) => D[d].pts.length);
+  if (!has.length) { $('finding').textContent = 'ยังไม่มีข้อมูลในชีต'; return; }
+  const now = Date.now();
+  const T0 = Math.min(...has.map((d) => D[d].pts[0].t)), T1 = Math.max(...has.map((d) => D[d].pts[D[d].pts.length - 1].t));
+  const TE = Math.max(T1, Math.min(now, T1 + 86400e3));
+  // gaps per room
+  for (const r of ROOMS) {
+    const ts = [...new Set(r.devs.flatMap((d) => D[d].pts.map((p) => p.t)))].sort((a, b) => a - b);
+    r.gaps = [];
+    let prev = T0 - STEP;
+    for (const t of ts) { if (t - prev > GAP) r.gaps.push([prev + STEP, t]); prev = t; }
+    if (TE - prev > GAP) r.gaps.push([prev + STEP, TE]);
+    r.gapMs = r.gaps.reduce((s, g) => s + g[1] - g[0], 0);
+    r.cov = ts.length / (Math.round((TE - T0) / STEP) + 1);
+  }
+  const all = has.flatMap((d) => D[d].pts);
+  const overs = all.filter((p) => !p.df && p.v > HI).sort((a, b) => a.t - b.t);
+  $('range').textContent = fD.format(T0) + ' – ' + fD.format(T1);
+  $('upd').textContent = res.updated ? fT.format(parseT(String(res.updated).slice(0, 16))) : '—';
+  const quiet = has.filter((d) => TE - D[d].pts[D[d].pts.length - 1].t > 24 * 3600e3);
+  const lastGap = ROOMS.map((r) => ({r, g: r.gaps[r.gaps.length - 1]})).filter((x) => x.g && x.g[1] >= TE - STEP);
+  const short = [];
+  short.push(overs.length ? `มีค่าเกิน 8 °C นอกช่วงละลายน้ำแข็ง ${overs.length} ครั้ง` : 'ทุกค่าอยู่ในช่วง 2–8 °C (นอกช่วงละลายน้ำแข็ง)');
+  if (quiet.length) short.push(quiet.map(lab).join(' และ ') + ' ไม่ส่งข้อมูล');
+  $('finding').textContent = short.join(' · ');
+  const det = $('fdet'); det.replaceChildren();
+  const li = (s) => { const x = document.createElement('li'); x.textContent = s; det.appendChild(x); };
+  overs.slice(-10).reverse().forEach((p) => li(`${fT.format(p.t)} · ${lab(p.dev)} · ${p.v.toFixed(1)} °C`));
+  if (overs.length > 10) li(`… และอีก ${overs.length - 10} ครั้ง`);
+  quiet.forEach((d) => li(`${lab(d)} ไม่มีข้อมูลตั้งแต่ ${fT.format(D[d].pts[D[d].pts.length - 1].t)}`));
+  lastGap.forEach((x) => li(`${x.r.name} ไม่มีข้อมูลจากเครื่องไหนเลยตั้งแต่ ${fT.format(x.g[0])}`));
+  $('fdetw').hidden = !det.children.length;
+
+  $('tp').replaceChildren(); $('tr').replaceChildren(); $('tg').replaceChildren();
+  let SUM = [];
+  const fmt1 = (v) => v == null || !isFinite(v) ? '—' : (+v).toFixed(1);
+  function statsFor(r, a, b) {
+    const p = r.devs.flatMap((d) => D[d].pts).filter((x) => x.t >= a && x.t <= b);
+    const ok = p.filter((x) => !x.df);
+    const ev = r.devs.flatMap((d) => D[d].defs.filter((e) => e.t >= a && e.t <= b));
+    const mins = ev.map((e) => D[e.dev].pts.filter((x) => x.t >= e.t - STEP && x.t <= e.t + 60 * 60000 && x.v > HI).length * 5);
+    const days = Math.max((b - a) / 86400e3, 1 / 24);
+    const gap = r.gaps.reduce((s, g) => s + Math.max(0, Math.min(g[1], b) - Math.max(g[0], a)), 0);
+    return {
+      name: r.name + ' (เครื่อง ' + r.devs.map((d) => d.replace('Room ', '')).join(' + ') + ')', short: r.name,
+      n: p.length, avg: ok.length ? ok.reduce((s, x) => s + x.v, 0) / ok.length : null,
+      min: ok.length ? Math.min(...ok.map((x) => x.v)) : null, max: ok.length ? Math.max(...ok.map((x) => x.v)) : null,
+      over: ok.filter((x) => x.v > HI).length,
+      defN: ev.length, defPeak: ev.length ? Math.max(...ev.map((e) => e.peak)) : null, perDay: ev.length / days,
+      minAvg: mins.length ? mins.reduce((s, m) => s + m, 0) / mins.length : null, minMax: mins.length ? Math.max(...mins) : null,
+      gap,
+    };
+  }
+  function updateStats(a, b) {
+    $('vr').textContent = fT.format(a) + ' – ' + fT.format(Math.min(b, Date.now()));
+    SUM = ROOMS.map((r) => statsFor(r, a, b));
+    const rs = $('rs'); rs.replaceChildren();
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    ROOMS.forEach((r, i) => {
+      const s = SUM[i];
+      const card = el('div', 'rc');
+      const hd = el('div', 'hd'); hd.appendChild(el('h3', '', r.name));
+      const st = !s.n ? ['b-warn', 'ไม่มีข้อมูล'] : s.over ? ['b-bad', `เกิน 8 °C ${s.over} ครั้ง`] : s.gap > 3600e3 ? ['b-warn', 'ข้อมูลขาดบางช่วง'] : ['b-ok', 'ปกติ'];
+      hd.appendChild(el('span', 'badge ' + st[0], st[1])); card.appendChild(hd);
+      card.appendChild(el('p', 'dev', 'เครื่อง ' + r.devs.map((d) => d.replace('Room ', '')).join(' + ')));
+      const big = el('div', 'big');
+      const item = (v, l, bad) => { const d = el('div'); d.append(el('b', bad ? 'bad' : '', v), el('span', '', l)); big.appendChild(d); };
+      item(fmt1(s.avg), 'เฉลี่ย °C'); item(fmt1(s.min), 'ต่ำสุด °C', s.min != null && s.min < LO); item(fmt1(s.max), 'สูงสุด °C', s.max > HI);
+      card.appendChild(big);
+      const dl = el('p', 'dl');
+      dl.append('ละลายน้ำแข็ง ', el('b', '', (s.defN ? s.perDay.toFixed(1) : '0') + ' / 4'), ' ครั้งต่อวัน · สูงสุด ', el('b', '', fmt1(s.defPeak) + ' °C'), ' · เกิน 8 °C ราว ', el('b', '', s.minAvg == null ? '—' : Math.round(s.minAvg) + ' นาที'), ' ต่อรอบ');
+      card.appendChild(dl);
+      if (s.gap > 3600e3) card.appendChild(el('p', 'wn warn', `ไม่มีข้อมูลรวม ${hrs(s.gap)} ชม. ในช่วงนี้`));
+      rs.appendChild(card);
+    });
+    $('tp').replaceChildren();
+    for (const s of SUM) {
+      const tr = $('tp').insertRow();
+      cell(tr, s.name); cell(tr, fmt1(s.avg)); cell(tr, fmt1(s.min)); cell(tr, fmt1(s.max), s.max > HI ? 'bad' : '');
+      cell(tr, String(s.over), s.over ? 'bad' : ''); cell(tr, fmt1(s.defPeak)); cell(tr, s.perDay.toFixed(1));
+      cell(tr, s.minAvg == null ? '—' : Math.round(s.minAvg) + ' (สูงสุด ' + s.minMax + ')'); cell(tr, hrs(s.gap), s.gap > 6 * 3600e3 ? 'warn' : '');
+    }
+  }
+  for (const d of DEVS) {
+    const p = D[d].pts; const tr = $('tr').insertRow(); cell(tr, lab(d));
+    if (!p.length) { for (let i = 0; i < 6; i++) cell(tr, '—'); continue; }
+    const o = p.filter((x) => !x.df && x.v > HI).length; const last = p[p.length - 1].t;
+    cell(tr, Math.min(...p.map((x) => x.v)).toFixed(1)); cell(tr, Math.max(...p.map((x) => x.v)).toFixed(1));
+    cell(tr, String(o), o ? 'bad' : ''); cell(tr, String(p.length)); cell(tr, String(D[d].defs.length));
+    cell(tr, fT.format(last), TE - last > 6 * 3600e3 ? 'warn' : '');
+  }
+  const gl = ROOMS.flatMap((r) => r.gaps.map((g) => ({r, g}))).sort((a, b) => b.g[0] - a.g[0]).slice(0, 10);
+  if (!gl.length) { const tr = $('tg').insertRow(); cell(tr, 'ไม่มี'); cell(tr, ''); cell(tr, ''); cell(tr, ''); }
+  for (const {r, g} of gl) { const tr = $('tg').insertRow(); cell(tr, r.name); cell(tr, fT.format(g[0])); cell(tr, g[1] >= TE ? 'ปัจจุบัน' : fT.format(g[1]), g[1] >= TE ? 'warn' : ''); cell(tr, hrs(g[1] - g[0])); }
+
+  // ---- charts ----
+  let base = [T0, TE], view = [T0, TE];
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const charts = [...document.querySelectorAll('.fig')].map((old) => {
+    const el = old.cloneNode(false); old.replaceWith(el);
+    const svg = document.createElementNS(SVGNS, 'svg'); el.appendChild(svg);
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; el.appendChild(tip);
+    return {el, svg, tip, room: ROOMS[+el.dataset.room], M: {t: 18, r: 10, b: 28, l: 34}};
+  });
+  const clampView = (a, b) => {
+    const span = Math.max(30 * 60000, Math.min(base[1] - base[0], b - a));
+    let s = a, e = a + span; if (s < base[0]) { s = base[0]; e = s + span; } if (e > base[1]) { e = base[1]; s = e - span; }
+    view = [s, e];
+  };
+  function draw(c) {
+    const W = c.el.clientWidth, H = c.el.clientHeight; if (!W) return;
+    const r = svgStr(c, W, H, c.el.id);
+    c.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    c.svg.setAttribute('role', 'img'); c.svg.setAttribute('aria-label', 'อุณหภูมิ ' + c.room.name);
+    c.svg.innerHTML = r.s; c.x = r.x; c.W = W;
+  }
+  function svgStr(c, W, H, cid) {
+    const M = c.M;
+    const [a, b] = view, span = b - a, fine = span <= 36 * 3600e3;
+    const devs = c.room.devs;
+    const vis = devs.map((d) => D[d].pts.filter((p) => p.t >= a - STEP * 3 && p.t <= b + STEP * 3));
+    const ymode = $('yax').value;
+    const okv = vis.flat().filter((p) => !p.df).map((p) => p.v);
+    let Y0 = 0, YM = Math.ceil(Math.max(10, ...vis.flat().map((p) => p.v)) / 2) * 2;
+    if (ymode !== 'auto') { Y0 = Math.min(2, Math.floor((okv.length ? Math.min(...okv) : 2) - 0.5)); YM = Math.max(10, Math.ceil((okv.length ? Math.max(...okv) : 8) + 0.5)); }
+    const x = (t) => M.l + (t - a) / span * (W - M.l - M.r);
+    const y = (v) => H - M.b - (Math.max(Math.min(v, YM + 0.6), Y0 - 0.6) - Y0) / (YM - Y0) * (H - M.b - M.t);
+    let s = `<defs><clipPath id="cl-${cid}"><rect x="${M.l}" y="0" width="${W - M.l - M.r}" height="${H - M.b}"/></clipPath><pattern id="hp-${cid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--mut)" opacity=".35"/></pattern></defs>`;
+    s += `<rect x="${M.l}" y="${y(HI)}" width="${W - M.l - M.r}" height="${y(LO) - y(HI)}" fill="var(--safe)"/>`;
+    const yst = ymode !== 'auto' ? 0.5 : YM <= 12 ? 1 : YM <= 24 ? 2 : 5;
+    for (let v = Y0; v <= YM + 1e-9; v += yst) { const mj = Math.abs(v - Math.round(v)) < 1e-9; s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}" stroke="${mj ? 'var(--line)' : '#e9edf0'}"/><text x="${M.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="${mj ? 12 : 10}" fill="var(--mut)">${yst < 1 ? v.toFixed(1) : v}</text>`; }
+    for (const v of [LO, HI]) s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mut)" stroke-dasharray="4 3"/>`;
+    const stepH = [1, 2, 3, 6, 12, 24, 48, 96, 168].map((h) => h * 3600e3).find((st) => span / st <= (W < 520 ? 4 : 9)) || 336 * 3600e3;
+    const off = 7 * 3600e3;
+    for (let t = Math.ceil((a + off) / stepH) * stepH - off; t <= b; t += stepH) {
+      const lb = stepH >= 24 * 3600e3 || (fH.format(t) === '00:00' && span > 8 * 3600e3) ? fD.format(t) : fH.format(t);
+      s += `<line x1="${x(t)}" x2="${x(t)}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="var(--mut)"/><text x="${x(t)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${esc(lb)}</text>`;
+    }
+    s += `<g clip-path="url(#cl-${cid})">`;
+    for (const g of c.room.gaps) if (g[1] > a && g[0] < b) s += `<rect x="${x(g[0])}" y="${M.t}" width="${Math.max(1, x(g[1]) - x(g[0]))}" height="${H - M.b - M.t}" fill="url(#hp-${cid})"/>`;
+    devs.forEach((d, si) => {
+      const col = si ? 'var(--s2)' : 'var(--s1)';
+      for (const e of D[d].defs) if (e.end > a && e.t < b) s += `<rect x="${x(e.t)}" y="${M.t}" width="${Math.max(2, x(e.end) - x(e.t))}" height="${H - M.b - M.t}" fill="var(--def)" opacity=".3"/><text x="${x(e.t)}" y="${M.t - 4}" text-anchor="middle" font-size="10" fill="${col}">▼</text>`;
+      let path = '', prev = null;
+      for (const p of vis[si]) { path += (prev && p.t - prev.t <= 12 * 60000 ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p.v).toFixed(1); prev = p; }
+      s += `<path d="${path}" fill="none" stroke="${col}" stroke-width="${fine ? 1.8 : 1.2}"/>`;
+      if (fine) s += vis[si].map((p) => `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="1.7" fill="${col}"/>`).join('');
+      s += vis[si].filter((p) => !p.df && p.v > HI).map((p) => `<circle cx="${x(p.t)}" cy="${y(p.v)}" r="4.5" fill="var(--red)"/>`).join('');
+    });
+    s += '</g>';
+    return {s, x};
+  }
+  const drawAll = () => charts.forEach(draw);
+  let raf = 0; const sched = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawAll(); updateStats(view[0], view[1]); }); };
+  const ro = new ResizeObserver(sched); charts.forEach((c) => ro.observe(c.el));
+  const zoomAt = (k, frac) => { const span = view[1] - view[0], ns = span / k, cen = view[0] + span * frac; clampView(cen - ns * frac, cen - ns * frac + ns); sched(); };
+  const tFromX = (c, px) => view[0] + (px - c.M.l) / (c.W - c.M.l - c.M.r) * (view[1] - view[0]);
+  function showTip(c, px) {
+    const t = tFromX(c, px);
+    const g = c.room.gaps.find((g) => t >= g[0] && t <= g[1]);
+    let best = null, bd = Infinity;
+    for (const d of c.room.devs) for (const p of D[d].pts) { const dd = Math.abs(p.t - t); if (dd < bd) { bd = dd; best = p; } }
+    if (g && bd > 15 * 60000) { c.tip.textContent = `${c.room.name} · ไม่มีข้อมูล ${fT.format(g[0])} – ${g[1] >= TE ? 'ปัจจุบัน' : fT.format(g[1])}`; }
+    else if (best && bd <= 2 * 3600e3) {
+      const e = D[best.dev].defs.find((e) => best.t >= e.t - STEP && best.t <= e.end);
+      c.tip.textContent = `${fT.format(best.t)} · ${lab(best.dev)} · ${best.v.toFixed(1)} °C${e ? ' · กำลังละลายน้ำแข็ง' : ''}`;
+    } else { c.tip.hidden = true; return; }
+    c.tip.hidden = false;
+    c.tip.style.left = Math.max(0, Math.min(px - c.tip.offsetWidth / 2, c.el.clientWidth - c.tip.offsetWidth)) + 'px';
+  }
+  for (const c of charts) {
+    const ptrs = new Map(); let drag = null, pinch = null;
+    const px = (e) => e.clientX - c.el.getBoundingClientRect().left;
+    c.el.addEventListener('wheel', (e) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.25 : 0.8, (px(e) - c.M.l) / (c.W - c.M.l - c.M.r)); }, {passive: false});
+    c.el.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary) { ptrs.clear(); pinch = null; }
+      ptrs.set(e.pointerId, px(e));
+      try { c.el.setPointerCapture(e.pointerId); } catch (err) {}
+      if (ptrs.size === 2) { const [p1, p2] = [...ptrs.values()]; pinch = {d: Math.abs(p1 - p2) || 1, v: view.slice(), mid: (p1 + p2) / 2}; drag = null; }
+      else { drag = {x: px(e), v: view.slice()}; }
+      showTip(c, px(e));
+    });
+    c.el.addEventListener('pointermove', (e) => {
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, px(e));
+      const w = c.W - c.M.l - c.M.r;
+      if (pinch && ptrs.size === 2) {
+        const [p1, p2] = [...ptrs.values()]; const k = (Math.abs(p1 - p2) || 1) / pinch.d; const sp = (pinch.v[1] - pinch.v[0]) / k;
+        const fr = (pinch.mid - c.M.l) / w; const cen = pinch.v[0] + (pinch.v[1] - pinch.v[0]) * fr; const mid = (p1 + p2) / 2;
+        clampView(cen - sp * ((mid - c.M.l) / w), cen - sp * ((mid - c.M.l) / w) + sp); sched(); return;
+      }
+      if (drag) { const dt = (px(e) - drag.x) / w * (drag.v[1] - drag.v[0]); clampView(drag.v[0] - dt, drag.v[1] - dt); sched(); }
+      showTip(c, px(e));
+    });
+    const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; drag = null; };
+    c.el.addEventListener('pointerup', up); c.el.addEventListener('pointercancel', up);
+    c.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !drag) c.tip.hidden = true; });
+    c.el.addEventListener('lostpointercapture', up);
+    c.el.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});
+  }
+  const sel = $('day');
+  sel.replaceChildren(new Option('ทั้งช่วง', ''));
+  for (let t = Date.parse(fK.format(T0) + 'T00:00:00+07:00'); t <= TE; t += 86400e3) sel.add(new Option(fD.format(t + 12 * 3600e3), fK.format(t + 12 * 3600e3)));
+  const setDay = () => {
+    const v = sel.value;
+    base = v ? [Date.parse(v + 'T00:00:00+07:00'), Date.parse(v + 'T00:00:00+07:00') + 86400e3] : [T0, TE];
+    view = base.slice(); $('prev').disabled = sel.selectedIndex <= 1; $('next').disabled = sel.selectedIndex >= sel.options.length - 1; sched();
+  };
+  sel.onchange = setDay; $('yax').onchange = sched;
+  $('prev').onclick = () => { sel.selectedIndex = Math.max(1, sel.selectedIndex - 1); setDay(); };
+  $('next').onclick = () => { sel.selectedIndex = Math.min(sel.options.length - 1, Math.max(1, sel.selectedIndex + 1)); setDay(); };
+  $('zin').onclick = () => zoomAt(2, 0.5); $('zout').onclick = () => zoomAt(0.5, 0.5); $('zre').onclick = () => { view = base.slice(); sched(); };
+  const PAL = {s1: '#1f5fa8', s2: '#7a3fb0', def: '#f0a020', safe: '#dbeee2', mut: '#4b5560', line: '#c3cad0', red: '#e8251a', ink: '#10151a'};
+  const solid = (s) => s.replace(/var\(--([a-z0-9-]+)\)/g, (m, k) => PAL[k] || '#888');
+  async function makeReport() {
+    const W = 1000, CH = 300, k = 2, pad = 28;
+    const lines = [];
+    const H = pad + 34 + 24 + 30 + SUM.length * 26 + 40 + charts.length * (CH + 40) + 40;
+    const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+    const g = cv.getContext('2d'); g.scale(k, k);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    const font = (sz, w) => `${w || 400} ${sz}px "Noto Sans Thai", system-ui, sans-serif`;
+    let yy = pad + 26;
+    g.fillStyle = PAL.ink; g.font = font(26, 600); g.fillText('อุณหภูมิห้องเย็น ห้อง 1 และห้อง 2', pad, yy);
+    yy += 24; g.fillStyle = PAL.mut; g.font = font(14);
+    g.fillText(`ช่วงที่แสดง ${fT.format(view[0])} – ${fT.format(view[1])} · ข้อมูลอัปเดต ${$('upd').textContent} · สร้างรูป ${fT.format(Date.now())}`, pad, yy);
+    yy += 30; g.font = font(14, 600); g.fillStyle = PAL.mut;
+    const cols = [pad, 110, 190, 270, 350, 450, 580, 690, 850];
+    g.font = font(13, 600);
+    ['ห้อง', 'เฉลี่ย °C', 'ต่ำสุด °C', 'สูงสุด °C', 'เกิน 8 °C', 'ละลายสูงสุด °C', 'ละลาย ครั้ง/วัน', 'นาทีเกิน 8 °C/รอบ', 'ไม่มีข้อมูล ชม.'].forEach((h, i) => g.fillText(h, cols[i], yy));
+    for (const r of SUM) {
+      yy += 26; g.font = font(15);
+      const vals = [r.short, fmt1(r.avg), fmt1(r.min), fmt1(r.max), String(r.over), fmt1(r.defPeak), r.perDay.toFixed(1), r.minAvg == null ? '—' : String(Math.round(r.minAvg)), hrs(r.gap)];
+      vals.forEach((v, i) => { g.fillStyle = (i === 3 && r.max > HI) || (i === 4 && r.over) ? PAL.red : PAL.ink; g.fillText(v, cols[i], yy); });
+    }
+    yy += 20; g.font = font(12); g.fillStyle = PAL.mut; g.fillText('ห้อง 1 = เครื่อง 2.1 + 2.2 · ห้อง 2 = เครื่อง 1.1 + 1.2 · เฉลี่ย/ต่ำสุด/สูงสุด ไม่รวมช่วงละลายน้ำแข็ง', pad, yy);
+    yy += 20;
+    for (const c of charts) {
+      yy += 28; g.fillStyle = PAL.ink; g.font = font(17, 600); g.fillText(c.room.name + ' (เครื่อง ' + c.room.devs.map((d) => d.replace('Room ', '')).join(' + ') + ')', pad, yy);
+      const r = svgStr(c, W - pad * 2, CH, 'x' + c.el.id);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W - pad * 2}" height="${CH}" viewBox="0 0 ${W - pad * 2} ${CH}" font-family="Noto Sans Thai, sans-serif">${solid(r.s)}</svg>`;
+      const img = new Image();
+      await new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+      g.drawImage(img, pad, yy + 8, W - pad * 2, CH); yy += CH + 12;
+    }
+    g.fillStyle = PAL.mut; g.font = font(12);
+    g.fillText('แถบส้ม = ละลายน้ำแข็ง 20 นาที · ลายเฉียง = ไม่มีข้อมูลเกิน 1 ชม. · จุดแดง = เกิน 8 °C นอกช่วงละลายน้ำแข็ง · ช่วงเขียว = 2–8 °C', pad, H - 16);
+    return await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  }
+  let shotFile = null, shotUrl = '';
+  $('shot').onclick = async () => {
+    $('ov').hidden = false; $('ovmsg').textContent = 'กำลังสร้างรูป…'; $('ovimg').removeAttribute('src');
+    try {
+      const blob = await makeReport();
+      const name = 'ห้องเย็น_' + fK.format(view[1]) + '.png';
+      shotFile = new File([blob], name, {type: 'image/png'});
+      if (shotUrl) URL.revokeObjectURL(shotUrl);
+      shotUrl = URL.createObjectURL(blob);
+      $('ovimg').src = shotUrl; $('ovdl').href = shotUrl; $('ovdl').setAttribute('download', name);
+      $('ovmsg').textContent = 'รูปรายงานตามช่วงที่แสดงอยู่ (เปลี่ยนวันหรือซูมก่อนกดได้)';
+      $('ovshare').hidden = !(navigator.canShare && navigator.canShare({files: [shotFile]}));
+    } catch (e) { $('ovmsg').textContent = 'สร้างรูปไม่สำเร็จ: ' + (e && e.message || e); }
+  };
+  $('ovshare').onclick = async () => { try { await navigator.share({files: [shotFile], title: 'รายงานอุณหภูมิห้องเย็น'}); } catch (e) { if (e && e.name !== 'AbortError') $('ovmsg').textContent = 'แชร์ไม่ได้ในหน้านี้ ให้กดค้างที่รูปแล้วเลือกแชร์ หรือกดดาวน์โหลด'; } };
+  $('ovclose').onclick = () => { $('ov').hidden = true; };
+  setDay();
+}
+const API = 'https://script.google.com/macros/s/AKfycbxZncHVHxphOuGKVvZcbpeUjHutwSgRPJqlJcB9NuzGmqgYXZZxJkWMhEjpCAttYNza/exec';
+let loading = false, lastLoad = 0;
+const load = async () => {
+  if (loading) return; loading = true;
+  const days = +$('span').value; const key = 'cr-cache-' + days;
+  if (!lastLoad) { try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.rows) render(c); } catch (e) {} }
+  $('reload').disabled = true; $('reload').textContent = 'กำลังโหลด…';
+  try {
+    const r = await fetch(API + '?format=json&days=' + days, {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const res = await r.json();
+    if (!res || !res.rows) throw new Error('ข้อมูลไม่ถูกต้อง');
+    render(res); lastLoad = Date.now(); $('net').hidden = true;
+    try { localStorage.setItem(key, JSON.stringify(res)); } catch (e) {}
+  } catch (e) {
+    $('net').hidden = false; $('net').textContent = 'ออฟไลน์หรือโหลดไม่สำเร็จ แสดงข้อมูลที่บันทึกไว้ล่าสุด';
+    if (!document.querySelector('#rs .rc')) $('finding').textContent = 'โหลดข้อมูลไม่สำเร็จ: ' + (e && e.message || e);
+  } finally { loading = false; $('reload').disabled = false; $('reload').textContent = '↻ โหลดใหม่'; }
+};
+$('reload').onclick = load;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > 5 * 60000) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 10 * 60000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+$('span').onchange = load;
+load();
+}
+</script>
+</body>
+</html>
