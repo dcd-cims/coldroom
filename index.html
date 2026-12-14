@@ -328,7 +328,7 @@ function render(res) {
     let s = `<defs><clipPath id="cl-${cid}"><rect x="${M.l}" y="0" width="${W - M.l - M.r}" height="${H - M.b}"/></clipPath><pattern id="hp-${cid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="var(--mut)" opacity=".35"/></pattern></defs>`;
     s += `<rect x="${M.l}" y="${y(HI)}" width="${W - M.l - M.r}" height="${y(LO) - y(HI)}" fill="var(--safe)"/>`;
     const yst = ymode !== 'auto' ? 0.5 : YM <= 12 ? 1 : YM <= 24 ? 2 : 5;
-    for (let v = Y0; v <= YM + 1e-9; v += yst) { const mj = Math.abs(v - Math.round(v)) < 1e-9; const lab = ymode === 'auto' || (mj && (YM - Y0 <= 16 || Math.round(v) % 2 === 0)); s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}" stroke="${mj ? 'var(--line)' : '#e9edf0'}"/>` + (lab ? `<text x="${M.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${yst < 1 ? Math.round(v) : v}</text>` : ''); }
+    for (let v = Y0; v <= YM + 1e-9; v += yst) { const mj = Math.abs(v - Math.round(v)) < 1e-9; s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}" stroke="${mj ? 'var(--line)' : '#e9edf0'}"/><text x="${M.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="${mj ? 12 : 10}" fill="var(--mut)">${yst < 1 ? v.toFixed(1) : v}</text>`; }
     for (const v of [LO, HI]) s += `<line x1="${M.l}" x2="${W - M.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--mut)" stroke-dasharray="4 3"/>`;
     const stepH = [1, 2, 3, 6, 12, 24, 48, 96, 168].map((h) => h * 3600e3).find((st) => span / st <= (W < 520 ? 4 : 9)) || 336 * 3600e3;
     const off = 7 * 3600e3;
